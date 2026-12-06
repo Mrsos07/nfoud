@@ -39,6 +39,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ['lucide-react', '@radix-ui/react-icons'],
+    agentUpgrade: 'security',
   },
   allowedDevOrigins: ['localhost', '127.0.0.1', '192.168.8.132', '192.168.237.128'],
   compress: true,
