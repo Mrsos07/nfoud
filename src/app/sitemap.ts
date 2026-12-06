@@ -1,8 +1,11 @@
 import { MetadataRoute } from 'next';
 import { supabaseServer } from '@/lib/supabase';
+import { isLiveCoverageEnabled } from '@/lib/site-settings';
 import { SITE_URL } from '@/lib/constants';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const liveCoverageEnabled = await isLiveCoverageEnabled();
+
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: SITE_URL,
@@ -34,12 +37,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'hourly' as const,
       priority: 0.9,
     },
-    {
-      url: `${SITE_URL}/live`,
-      lastModified: new Date(),
-      changeFrequency: 'always' as const,
-      priority: 0.95,
-    },
+    ...(liveCoverageEnabled
+      ? [{
+          url: `${SITE_URL}/live`,
+          lastModified: new Date(),
+          changeFrequency: 'always' as const,
+          priority: 0.95,
+        }]
+      : []),
     {
       url: `${SITE_URL}/all-news`,
       lastModified: new Date(),
@@ -67,11 +72,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .select('id, slug, updated_at, created_at')
         .order('created_at', { ascending: false })
         .limit(1000),
-      supabaseServer
-        .from('live_events')
-        .select('id, updated_at, created_at')
-        .order('created_at', { ascending: false })
-        .limit(200),
+      liveCoverageEnabled
+        ? supabaseServer
+            .from('live_events')
+            .select('id, updated_at, created_at')
+            .order('created_at', { ascending: false })
+            .limit(200)
+        : Promise.resolve({ data: null }),
     ]);
 
     const articleUrls = (articles || []).map((article) => ({

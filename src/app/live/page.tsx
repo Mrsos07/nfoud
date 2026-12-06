@@ -1,5 +1,7 @@
 import { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase';
+import { isLiveCoverageEnabled } from '@/lib/site-settings';
 import { LiveEvent } from '@/types/news';
 import LiveEventCard from '@/components/LiveEventCard';
 import NewsTickerWrapper from '@/components/NewsTickerWrapper';
@@ -58,6 +60,10 @@ async function getLiveEvents(): Promise<LiveEvent[]> {
 }
 
 export default async function LiveEventsPage() {
+  if (!(await isLiveCoverageEnabled())) {
+    notFound();
+  }
+
   const events = await getLiveEvents();
   const activeEvents = events.filter(e => e.status === 'active');
   const endedEvents = events.filter(e => e.status === 'ended');

@@ -9,6 +9,7 @@ import Footer from '@/components/Footer';
 import FaqSection from '@/components/FaqSection';
 import { faqSchema, FaqItem } from '@/lib/schema';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, TWITTER_HANDLE } from '@/lib/constants';
+import { isLiveCoverageEnabled } from '@/lib/site-settings';
 import { TrendingUp, Newspaper, Globe, Trophy, ChevronLeft, Radio, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -49,15 +50,19 @@ export const metadata: Metadata = {
   },
 };
 
-async function getFeaturedNews(): Promise<News[]> {
+async function getFeaturedNews(liveCoverageEnabled: boolean): Promise<News[]> {
   try {
-    const { data: linkedNews } = await supabaseServer
-      .from('live_event_updates')
-      .select('source_news_id, live_events!inner(status)')
-      .not('source_news_id', 'is', null)
-      .eq('live_events.status', 'active');
+    let linkedNewsIds: string[] = [];
 
-    const linkedNewsIds = linkedNews?.map((item) => item.source_news_id).filter(Boolean) || [];
+    if (liveCoverageEnabled) {
+      const { data: linkedNews } = await supabaseServer
+        .from('live_event_updates')
+        .select('source_news_id, live_events!inner(status)')
+        .not('source_news_id', 'is', null)
+        .eq('live_events.status', 'active');
+
+      linkedNewsIds = linkedNews?.map((item) => item.source_news_id).filter(Boolean) || [];
+    }
 
     const query = supabaseServer
       .from('news')
@@ -145,9 +150,10 @@ const faqItems: FaqItem[] = [
 ];
 
 export default async function Home() {
+  const liveCoverageEnabled = await isLiveCoverageEnabled();
   const [featuredNews, liveEvents] = await Promise.all([
-    getFeaturedNews(),
-    getLiveEvents()
+    getFeaturedNews(liveCoverageEnabled),
+    liveCoverageEnabled ? getLiveEvents() : Promise.resolve([])
   ]);
 
   return (
@@ -215,6 +221,7 @@ export default async function Home() {
       {/* Main Content */}
       <main className="flex-1 container mx-auto px-4 py-8 md:py-16">
         {/* Live Events Section */}
+        {liveCoverageEnabled && (
         <section className="mb-12 md:mb-20" aria-labelledby="live-events-heading">
           <header className="flex items-center mb-6 md:mb-12">
             <div className="flex items-center gap-3 md:gap-4 flex-1">
@@ -276,6 +283,7 @@ export default async function Home() {
             </div>
           )}
         </section>
+        )}
 
         {/* Featured News Section */}
         <section className="mb-12 md:mb-20" aria-labelledby="featured-news-heading">

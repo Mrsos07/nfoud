@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import { supabaseServer } from '@/lib/supabase';
+import { isLiveCoverageEnabled } from '@/lib/site-settings';
 import { LiveEvent } from '@/types/news';
 import { formatDate, getCategoryLabel } from '@/lib/utils';
 import { SITE_URL, SITE_NAME, TWITTER_HANDLE } from '@/lib/constants';
@@ -99,6 +100,17 @@ async function getLiveEventUpdates(eventId: string): Promise<LiveEventUpdate[]> 
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
+
+  if (!(await isLiveCoverageEnabled())) {
+    return {
+      title: 'الحدث غير موجود',
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
+
   const event = await getLiveEvent(id);
 
   if (!event) {
@@ -151,6 +163,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function LiveEventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+
+  if (!(await isLiveCoverageEnabled())) {
+    notFound();
+  }
+
   const [event, updates] = await Promise.all([
     getLiveEvent(id),
     getLiveEventUpdates(id)

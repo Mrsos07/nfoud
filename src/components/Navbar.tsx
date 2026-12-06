@@ -19,6 +19,7 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const mounted = useMounted();
   const [categories, setCategories] = useState<CategoryLite[]>([]);
+  const [liveEnabled, setLiveEnabled] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -31,11 +32,20 @@ export default function Navbar() {
         console.error('Error loading categories:', error);
       }
     })();
+    (async () => {
+      try {
+        const response = await fetch('/api/site-settings', { cache: 'no-store' });
+        const data = (await response.json()) as { liveCoverageEnabled?: boolean };
+        if (response.ok) setLiveEnabled(data.liveCoverageEnabled === true);
+      } catch (error) {
+        console.error('Error loading site settings:', error);
+      }
+    })();
   }, []);
 
   const navItems = [
     { name: "الرئيسية", path: "/" },
-    { name: "🔴 تغطيات حية", path: "/live" },
+    ...(liveEnabled ? [{ name: "🔴 تغطيات حية", path: "/live" }] : []),
     ...categories.map((category) => ({ name: category.name, path: getCategoryPath(category.slug) })),
     { name: "من نحن", path: "/about" },
   ];

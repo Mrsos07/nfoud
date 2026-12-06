@@ -5,14 +5,18 @@ import { Instagram, Mail } from 'lucide-react';
 import { RiTwitterXFill, RiSnapchatFill, RiTiktokFill } from 'react-icons/ri';
 import { getCategories } from '@/lib/categories';
 import { getCategoryPath } from '@/lib/utils';
+import { isLiveCoverageEnabled } from '@/lib/site-settings';
 
 export default async function Footer() {
   const currentYear = new Date().getFullYear();
-  const categories = await getCategories();
+  const [categories, liveEnabled] = await Promise.all([
+    getCategories(),
+    isLiveCoverageEnabled(),
+  ]);
   const quickLinks = [
     { name: 'الرئيسية', path: '/' },
     ...categories.map((category) => ({ name: category.name, path: getCategoryPath(category.slug) })),
-    { name: 'الأحداث الحية', path: '/live' },
+    ...(liveEnabled ? [{ name: 'الأحداث الحية', path: '/live' }] : []),
   ];
 
   return (

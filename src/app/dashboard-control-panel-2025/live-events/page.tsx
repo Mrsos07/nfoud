@@ -9,6 +9,7 @@ import { LiveEventKeywordAutoSuggest } from '@/components/LiveEventKeywordAutoSu
 import { getCategories } from '@/lib/categories';
 import { isAuthorizedAction } from '@/lib/require-auth';
 import AuthTokenField from '@/components/dashboard/AuthTokenField';
+import { getLiveCoverageSetting, setLiveCoverageEnabled } from '@/lib/site-settings';
 
 function freshClient() {
   return createClient(
@@ -250,6 +251,20 @@ async function createManualLiveEvent(formData: FormData) {
   revalidatePath(`/live/${createdEvent.id}`);
   revalidatePath('/live');
   revalidatePath('/');
+}
+
+async function toggleLiveCoverage(formData: FormData) {
+  'use server';
+
+  if (!(await isAuthorizedAction(formData))) return;
+
+  const enabled = formData.get('enabled') === 'true';
+
+  await setLiveCoverageEnabled(enabled);
+
+  revalidatePath('/dashboard-control-panel-2025/live-events');
+  revalidatePath('/live');
+  revalidatePath('/', 'layout');
 }
 
 function StatusButton({
@@ -552,11 +567,13 @@ async function LiveEventsContent({
   );
 }
 
-export default function DashboardLiveEventsPage({
+export default async function DashboardLiveEventsPage({
   searchParams,
 }: {
   searchParams?: Promise<{ edit?: string; create?: string }>;
 }) {
+  const { enabled: liveCoverageEnabled, tableMissing } = await getLiveCoverageSetting();
+
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -570,6 +587,33 @@ export default function DashboardLiveEventsPage({
         >
           إنشاء بث حي
         </Link>
+      </div>
+
+      <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-bold text-foreground">ظهور التغطيات الحية للزوار</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {liveCoverageEnabled ? 'التغطيات الحية ظاهرة للزوار' : 'التغطيات الحية مخفية عن الزوار'}
+            </p>
+          </div>
+          <form action={toggleLiveCoverage}>
+            <AuthTokenField />
+            <input type="hidden" name="enabled" value={liveCoverageEnabled ? 'false' : 'true'} />
+            <button
+              type="submit"
+              disabled={tableMissing}
+              className="inline-flex min-h-9 items-center justify-center rounded-xl border border-border px-4 py-2 text-sm font-bold text-foreground shadow-sm transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {liveCoverageEnabled ? 'إخفاء التغطيات الحية' : 'إظهار التغطيات الحية'}
+            </button>
+          </form>
+        </div>
+        {tableMissing && (
+          <p className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-700 dark:text-amber-400">
+            جدول site_settings غير موجود. شغّل ملف site-settings-setup.sql في Supabase لتفعيل خيار الإخفاء.
+          </p>
+        )}
       </div>
 
       <Suspense fallback={<LiveEventsSkeleton />}>
