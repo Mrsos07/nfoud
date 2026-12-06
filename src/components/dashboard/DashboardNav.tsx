@@ -9,6 +9,7 @@ import {
   Newspaper, 
   PlusCircle, 
   BarChart3, 
+  ChartBar,
   LogOut,
   Menu,
   X,
@@ -39,6 +40,7 @@ export default function DashboardNav({ user }: DashboardNavProps) {
     { href: '/dashboard-control-panel-2025/news/new', label: 'إضافة خبر', icon: PlusCircle },
     { href: '/dashboard-control-panel-2025/live-events', label: 'الأحداث الحية', icon: Radio },
     { href: '/dashboard-control-panel-2025/statistics', label: 'الإحصائيات', icon: BarChart3 },
+    { href: '/dashboard-control-panel-2025/public-stats', label: 'الإحصائيات العامة', icon: ChartBar },
   ];
 
   return (

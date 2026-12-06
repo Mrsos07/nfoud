@@ -14,7 +14,7 @@ export async function getLiveCoverageSetting(): Promise<{ enabled: boolean; tabl
 
     if (error) {
       const tableMissing = MISSING_TABLE_CODES.has(error?.code ?? '');
-      if (!tableMissing) {
+      if (!tableMissing && !String(error.message).includes('Dynamic server usage')) {
         console.error('Error reading site_settings:', error);
       }
       return { enabled: true, tableMissing };
