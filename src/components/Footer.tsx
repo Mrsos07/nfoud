@@ -73,6 +73,7 @@ export default async function Footer() {
               {[
                 { name: 'من نحن', path: '/about' },
                 { name: 'اتصل بنا', path: '/contact' },
+                { name: 'سياسة الخصوصية', path: '/privacy' },
               ].map((item) => (
                 <li key={item.path}>
                   <Link href={item.path} className="hover-gold transition-all text-primary-foreground/80 hover:text-gold flex items-center gap-2 group">
