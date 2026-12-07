@@ -17,6 +17,16 @@ import sanitizeHtml from 'sanitize-html';
 
 export const dynamic = 'force-dynamic';
 
+function toParagraphs(content: string) {
+  if (/<(p|h[2-4]|ul|ol|blockquote|figure)[\s>]/i.test(content)) return content;
+  return content
+    .split(/\r?\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map((block) => `<p>${block.replace(/\r?\n/g, '<br>')}</p>`)
+    .join('');
+}
+
 function getKeyPointIcon(point: string) {
   const lowerPoint = point.toLowerCase();
   if (lowerPoint.startsWith('من')) return User;
@@ -149,7 +159,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
   let sanitizedContent = '';
   try {
-    sanitizedContent = sanitizeHtml(article.content || '', {
+    sanitizedContent = sanitizeHtml(toParagraphs(article.content || ''), {
       allowedTags: ['p', 'br', 'strong', 'em', 'b', 'i', 'u', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'a', 'blockquote', 'img', 'figure', 'figcaption'],
       allowedAttributes: {
         a: ['href', 'target', 'rel'],
@@ -167,7 +177,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     });
   } catch (e) {
     console.error('sanitizeHtml failed:', e);
-    sanitizedContent = article.content || '';
+    sanitizedContent = toParagraphs(article.content || '');
   }
 
   const plainText = (article.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
