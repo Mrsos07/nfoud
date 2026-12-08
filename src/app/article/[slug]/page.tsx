@@ -231,11 +231,19 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             </header>
 
             {/* Article Image */}
-            <figure className="mb-6 md:mb-8 rounded-lg overflow-hidden relative w-full h-[250px] sm:h-[300px] md:h-[400px]">
+            <figure className="mb-6 md:mb-8 rounded-lg overflow-hidden relative w-full aspect-video bg-secondary">
+              {article.image_url && (
+                <NewsImage
+                  src={article.image_url}
+                  alt=""
+                  className="object-cover scale-110 blur-2xl opacity-60"
+                  sizes="(max-width: 768px) 100vw, 896px"
+                />
+              )}
               <NewsImage
                 src={article.image_url}
                 alt={article.title}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
                 sizes="(max-width: 768px) 100vw, 896px"
                 priority
                 category={getCategoryLabel(article.category)}
