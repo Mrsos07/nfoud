@@ -156,10 +156,10 @@ export async function PATCH(request: NextRequest) {
     const updateData = {
       title: typeof body.title === 'string' ? body.title.trim() : undefined,
       content: typeof body.content === 'string' ? body.content.trim() : undefined,
-      excerpt: typeof body.excerpt === 'string' ? body.excerpt.trim() : null,
+      excerpt: 'excerpt' in body ? (typeof body.excerpt === 'string' ? body.excerpt.trim() : null) : undefined,
       category: typeof body.category === 'string' ? body.category.trim() : undefined,
-      editor_id: typeof body.editor_id === 'string' && body.editor_id.trim().length > 0 ? body.editor_id.trim() : null,
-      meta_description: typeof body.meta_description === 'string' ? body.meta_description.trim() : null,
+      editor_id: 'editor_id' in body ? (typeof body.editor_id === 'string' && body.editor_id.trim().length > 0 ? body.editor_id.trim() : null) : undefined,
+      meta_description: 'meta_description' in body ? (typeof body.meta_description === 'string' ? body.meta_description.trim() : null) : undefined,
       keywords: Array.isArray(body.keywords)
         ? body.keywords.filter((item: unknown): item is string => typeof item === 'string' && item.trim().length > 0)
         : undefined,
