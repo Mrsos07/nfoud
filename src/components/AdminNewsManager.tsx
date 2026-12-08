@@ -12,6 +12,7 @@ type AdminNewsItem = {
   title: string;
   slug: string | null;
   category: string;
+  status: string | null;
   created_at: string;
   excerpt: string | null;
   keywords: string[] | null;
@@ -60,6 +61,7 @@ export default function AdminNewsManager() {
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'' | 'draft'>('');
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -90,6 +92,7 @@ export default function AdminNewsManager() {
     try {
       const params = new URLSearchParams({ page: String(page), limit: '100' });
       if (search.trim()) params.set('q', search.trim());
+      if (statusFilter) params.set('status', statusFilter);
 
       const response = await authFetch(`/api/admin/news?${params.toString()}`, { cache: 'no-store' });
       const data = (await response.json()) as ApiResponse | { error: string };
@@ -108,7 +111,7 @@ export default function AdminNewsManager() {
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, search, statusFilter]);
 
   useEffect(() => {
     fetchItems();
@@ -319,6 +322,33 @@ export default function AdminNewsManager() {
     setSearch(searchInput);
   }
 
+  function toggleDraftsFilter() {
+    setPage(1);
+    setStatusFilter((current) => (current === 'draft' ? '' : 'draft'));
+  }
+
+  async function handlePublish(item: AdminNewsItem) {
+    setSubmitting(true);
+    try {
+      const response = await authFetch('/api/admin/news', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: item.id, status: 'published' }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to publish news');
+      }
+
+      await fetchItems();
+    } catch (error) {
+      console.error(error);
+      window.alert('تعذر نشر المسودة.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <section className="space-y-6">
       <div className="rounded-2xl border border-border bg-card p-4 md:p-5">
@@ -338,6 +368,12 @@ export default function AdminNewsManager() {
             </div>
             <button onClick={submitSearch} className="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition hover:opacity-90">
               بحث
+            </button>
+            <button
+              onClick={toggleDraftsFilter}
+              className={`rounded-xl px-5 py-3 text-sm font-bold transition ${statusFilter === 'draft' ? 'bg-gold text-primary' : 'border border-border text-foreground hover:bg-secondary'}`}
+            >
+              المسودات
             </button>
           </div>
 
@@ -387,7 +423,12 @@ export default function AdminNewsManager() {
                     </td>
                     <td className="px-4 py-4">
                       <div className="space-y-2">
-                        <div className="font-semibold text-foreground">{item.title}</div>
+                        <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
+                          <span>{item.title}</span>
+                          {item.status === 'draft' && (
+                            <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-400">مسودة</span>
+                          )}
+                        </div>
                         {item.excerpt && <div className="max-w-xl text-xs leading-6 text-muted-foreground">{item.excerpt}</div>}
                       </div>
                     </td>
@@ -416,6 +457,11 @@ export default function AdminNewsManager() {
                     </td>
                     <td className="px-4 py-4">
                       <div className="flex flex-wrap gap-2">
+                        {item.status === 'draft' && (
+                          <button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void handlePublish(item); }} disabled={submitting} className="inline-flex items-center gap-2 rounded-lg border border-gold/50 bg-gold/10 px-3 py-2 text-xs font-bold text-gold transition hover:bg-gold/20 disabled:opacity-50">
+                            <span>نشر</span>
+                          </button>
+                        )}
                         <button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void openEdit(item); }} disabled={loadingEditItem} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground transition hover:bg-secondary disabled:opacity-50">
                           <Pencil size={14} />
                           <span>{loadingEditItem ? 'جاري الفتح...' : 'تعديل'}</span>

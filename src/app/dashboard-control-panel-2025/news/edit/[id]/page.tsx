@@ -55,7 +55,9 @@ export default function EditNewsPage({ params }: { params: Promise<{ id: string 
     keywords: '',
     location: '',
     editor_id: '',
+    status: 'published',
   });
+  const [originalStatus, setOriginalStatus] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -111,7 +113,9 @@ export default function EditNewsPage({ params }: { params: Promise<{ id: string 
           keywords: Array.isArray(data.keywords) ? data.keywords.join(', ') : '',
           location: data.location || '',
           editor_id: data.editor_id || '',
+          status: data.status === 'draft' ? 'draft' : 'published',
         });
+        setOriginalStatus(data.status === 'draft' ? 'draft' : 'published');
       }
     } catch (error) {
       console.error('Error loading news:', error);
@@ -154,11 +158,14 @@ export default function EditNewsPage({ params }: { params: Promise<{ id: string 
 
     try {
       const { editor_id, ...rest } = formData;
+      const now = new Date().toISOString();
+      const publishingDraft = originalStatus === 'draft' && formData.status === 'published';
       const newsData = {
         ...rest,
         editor_id: editor_id || null,
         keywords: formData.keywords ? formData.keywords.split(',').map(k => k.trim()) : [],
-        updated_at: new Date().toISOString(),
+        updated_at: now,
+        ...(publishingDraft ? { created_at: now } : {}),
       };
 
       const { error } = await supabase
@@ -246,6 +253,19 @@ export default function EditNewsPage({ params }: { params: Promise<{ id: string 
                   {categories.map((option) => (
                     <SelectItem key={option.slug} value={option.slug}>{option.name}</SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="status">الحالة</Label>
+              <Select value={formData.status} onValueChange={(value) => handleChange('status', value)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="published">منشور</SelectItem>
+                  <SelectItem value="draft">مسودة</SelectItem>
                 </SelectContent>
               </Select>
             </div>

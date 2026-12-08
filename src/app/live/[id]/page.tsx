@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import { supabaseServer } from '@/lib/supabase';
+import { PUBLIC_NEWS_FILTER } from '@/lib/news-visibility';
 import { isLiveCoverageEnabled } from '@/lib/site-settings';
 import { LiveEvent } from '@/types/news';
 import { formatDate, getCategoryLabel } from '@/lib/utils';
@@ -81,7 +82,8 @@ async function getLiveEventUpdates(eventId: string): Promise<LiveEventUpdate[]> 
   const { data: newsItems, error: newsError } = await supabaseServer
     .from('news')
     .select('id, slug, image_url')
-    .in('id', sourceNewsIds);
+    .in('id', sourceNewsIds)
+    .or(PUBLIC_NEWS_FILTER);
 
   if (newsError) {
     return baseUpdates;

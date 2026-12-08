@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { supabaseServer } from '@/lib/supabase';
 import { isLiveCoverageEnabled } from '@/lib/site-settings';
+import { PUBLIC_NEWS_FILTER } from '@/lib/news-visibility';
 import { SITE_URL } from '@/lib/constants';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -70,6 +71,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       supabaseServer
         .from('news')
         .select('id, slug, updated_at, created_at')
+        .or(PUBLIC_NEWS_FILTER)
         .order('created_at', { ascending: false })
         .limit(1000),
       liveCoverageEnabled

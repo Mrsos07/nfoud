@@ -161,7 +161,7 @@ export async function POST(request: NextRequest) {
     }
 
     // --- Build and insert news data ---
-    const newsData = {
+    const newsData: Record<string, unknown> = {
       id: body.id || crypto.randomUUID(),
       title: seoData.title,
       content: formattedContent,
@@ -178,6 +178,10 @@ export async function POST(request: NextRequest) {
       location: body.location || null,
     };
 
+    if (body.status === 'draft' || body.status === 'published') {
+      newsData.status = body.status;
+    }
+
     const { data, error } = await supabaseAdmin
       .from('news')
       .insert(newsData)
@@ -193,14 +197,16 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      await syncLiveEventFromNews(supabaseAdmin, {
-        id: data.id,
-        title: data.title,
-        excerpt: data.excerpt,
-        image_url: data.image_url,
-        category: data.category,
-        created_at: data.created_at,
-      });
+      if (data.status !== 'draft') {
+        await syncLiveEventFromNews(supabaseAdmin, {
+          id: data.id,
+          title: data.title,
+          excerpt: data.excerpt,
+          image_url: data.image_url,
+          category: data.category,
+          created_at: data.created_at,
+        });
+      }
     } catch (liveEventError) {
       console.error('Live event sync failed:', liveEventError);
     }

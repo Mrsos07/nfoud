@@ -10,6 +10,7 @@ import FaqSection from '@/components/FaqSection';
 import { faqSchema, FaqItem } from '@/lib/schema';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, TWITTER_HANDLE } from '@/lib/constants';
 import { isLiveCoverageEnabled } from '@/lib/site-settings';
+import { PUBLIC_NEWS_FILTER } from '@/lib/news-visibility';
 import { TrendingUp, Newspaper, Globe, Trophy, ChevronLeft, Radio, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -67,6 +68,7 @@ async function getFeaturedNews(liveCoverageEnabled: boolean): Promise<News[]> {
     const query = supabaseServer
       .from('news')
       .select('*, editors(name, position)')
+      .or(PUBLIC_NEWS_FILTER)
       .order('created_at', { ascending: false })
       .limit(20);
 

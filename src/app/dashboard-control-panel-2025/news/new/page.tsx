@@ -53,6 +53,7 @@ export default function NewNewsPage() {
     keywords: '',
     location: '',
     editor_id: '',
+    status: 'published',
   });
 
   useEffect(() => {
@@ -209,6 +210,19 @@ export default function NewNewsPage() {
                   {categories.map((option) => (
                     <SelectItem key={option.slug} value={option.slug}>{option.name}</SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="status">الحالة</Label>
+              <Select value={formData.status} onValueChange={(value) => handleChange('status', value)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="published">منشور</SelectItem>
+                  <SelectItem value="draft">مسودة</SelectItem>
                 </SelectContent>
               </Select>
             </div>

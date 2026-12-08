@@ -23,13 +23,14 @@ export async function GET(request: NextRequest) {
   const page = Math.max(Number(searchParams.get('page') || '1'), 1);
   const limit = Math.min(Math.max(Number(searchParams.get('limit') || DEFAULT_LIMIT), 1), 100);
   const search = (searchParams.get('q') || '').trim();
+  const statusFilter = searchParams.get('status') === 'draft' ? 'draft' : null;
   const from = (page - 1) * limit;
   const to = from + limit - 1;
 
   if (id) {
     const { data, error } = await supabaseServer
       .from('news')
-      .select('id, title, slug, category, created_at, excerpt, keywords, meta_description, content, editor_id, editors(name, position)')
+      .select('id, title, slug, category, status, created_at, excerpt, keywords, meta_description, content, editor_id, editors(name, position)')
       .eq('id', id)
       .single();
 
@@ -47,9 +48,14 @@ export async function GET(request: NextRequest) {
 
   let dataQuery = supabaseServer
     .from('news')
-    .select('id, title, slug, category, created_at, excerpt, keywords, meta_description, editor_id, editors(name, position)', { count: 'exact' })
+    .select('id, title, slug, category, status, created_at, excerpt, keywords, meta_description, editor_id, editors(name, position)', { count: 'exact' })
     .order('created_at', { ascending: false })
     .range(from, to);
+
+  if (statusFilter) {
+    countQuery = countQuery.eq('status', statusFilter);
+    dataQuery = dataQuery.eq('status', statusFilter);
+  }
 
   if (search) {
     const filter = buildSearchFilter(search);
@@ -66,7 +72,7 @@ export async function GET(request: NextRequest) {
 
     const fallbackDataQuery = supabaseServer
       .from('news')
-      .select('id, title, slug, category, created_at, excerpt, keywords, meta_description, editor_id, editors(name, position)', { count: 'exact' })
+      .select('id, title, slug, category, status, created_at, excerpt, keywords, meta_description, editor_id, editors(name, position)', { count: 'exact' })
       .or(`title.ilike.%${sanitizeSearchTerm(search)}%,excerpt.ilike.%${sanitizeSearchTerm(search)}%,content.ilike.%${sanitizeSearchTerm(search)}%`)
       .order('created_at', { ascending: false })
       .range(from, to);
@@ -143,6 +149,9 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Missing news id' }, { status: 400 });
     }
 
+    const requestedStatus =
+      body.status === 'draft' || body.status === 'published' ? (body.status as 'draft' | 'published') : undefined;
+
     const updateData = {
       title: typeof body.title === 'string' ? body.title.trim() : undefined,
       content: typeof body.content === 'string' ? body.content.trim() : undefined,
@@ -155,7 +164,21 @@ export async function PATCH(request: NextRequest) {
         : undefined,
     };
 
-    const payload = Object.fromEntries(Object.entries(updateData).filter(([, value]) => value !== undefined));
+    const payload: Record<string, unknown> = Object.fromEntries(Object.entries(updateData).filter(([, value]) => value !== undefined));
+
+    if (requestedStatus) {
+      const { data: current } = await supabaseServer
+        .from('news')
+        .select('status')
+        .eq('id', id)
+        .maybeSingle();
+      payload.status = requestedStatus;
+      const now = new Date().toISOString();
+      payload.updated_at = now;
+      if (current?.status === 'draft' && requestedStatus === 'published') {
+        payload.created_at = now;
+      }
+    }
 
     if (Object.keys(payload).length === 0) {
       return NextResponse.json({ error: 'No valid fields to update' }, { status: 400 });
@@ -165,7 +188,7 @@ export async function PATCH(request: NextRequest) {
       .from('news')
       .update(payload)
       .eq('id', id)
-      .select('id, title, slug, category, created_at, excerpt, keywords, meta_description, content, editor_id, editors(name, position)')
+      .select('id, title, slug, category, status, created_at, excerpt, keywords, meta_description, content, editor_id, editors(name, position)')
       .single();
 
     if (error) {

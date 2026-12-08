@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { PUBLIC_NEWS_FILTER } from '@/lib/news-visibility';
 
 interface NewsItem {
   id: string;
@@ -41,6 +42,7 @@ export default function NewsTicker({
         const { data, error } = await supabase
           .from('news')
           .select('id, title, excerpt')
+          .or(PUBLIC_NEWS_FILTER)
           .order('created_at', { ascending: false })
           .limit(limit);
 

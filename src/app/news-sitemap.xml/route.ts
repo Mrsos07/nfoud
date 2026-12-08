@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase';
+import { PUBLIC_NEWS_FILTER } from '@/lib/news-visibility';
 import { SITE_URL, SITE_NAME } from '@/lib/constants';
 
 // Google News sitemap: only articles published within the last 48 hours,
@@ -75,6 +76,7 @@ export async function GET() {
       .from('news')
       .select('id, slug, title, created_at, updated_at, image_url, keywords')
       .gte('created_at', twoDaysAgo)
+      .or(PUBLIC_NEWS_FILTER)
       .order('created_at', { ascending: false })
       .limit(1000);
 

@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import NewsImage from '@/components/NewsImage';
 import { supabaseServer } from '@/lib/supabase';
+import { PUBLIC_NEWS_FILTER } from '@/lib/news-visibility';
 import { News } from '@/types/news';
 import { getCategoryLabel, formatTimeAgo, safeKeywords } from '@/lib/utils';
 import { SITE_URL, SITE_NAME, TWITTER_HANDLE } from '@/lib/constants';
@@ -52,6 +53,7 @@ async function getArticle(slug: string): Promise<News | null> {
       .from('news')
       .select('*, editors(name, position, bio)')
       .eq('slug', decodeURIComponent(slug))
+      .or(PUBLIC_NEWS_FILTER)
       .maybeSingle();
 
     if (slugError) {
@@ -65,6 +67,7 @@ async function getArticle(slug: string): Promise<News | null> {
       .from('news')
       .select('*, editors(name, position, bio)')
       .eq('id', slug)
+      .or(PUBLIC_NEWS_FILTER)
       .maybeSingle();
 
     if (idError) {
@@ -85,6 +88,7 @@ async function getRelatedNews(category: string, excludeId: string): Promise<News
       .select('*, editors(name)')
       .eq('category', category)
       .neq('id', excludeId)
+      .or(PUBLIC_NEWS_FILTER)
       .order('created_at', { ascending: false })
       .limit(4);
     return data || [];

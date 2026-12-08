@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import { supabaseServer } from '@/lib/supabase';
+import { PUBLIC_NEWS_FILTER } from '@/lib/news-visibility';
 import { News } from '@/types/news';
 import NewsCard from '@/components/NewsCard';
 import NewsTickerWrapper from '@/components/NewsTickerWrapper';
@@ -43,6 +44,7 @@ async function getAllNews(): Promise<News[]> {
   const { data, error } = await supabaseServer
     .from('news')
     .select('*', { count: 'exact' })
+    .or(PUBLIC_NEWS_FILTER)
     .order('created_at', { ascending: false })
     .limit(48);
 

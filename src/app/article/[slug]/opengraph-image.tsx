@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { createClient } from '@supabase/supabase-js';
+import { PUBLIC_NEWS_FILTER } from '@/lib/news-visibility';
 
 export const runtime = 'edge';
 export const alt = 'شبكة نفود الإخبارية';
@@ -24,6 +25,7 @@ export default async function OGImage({ params }: { params: Promise<{ slug: stri
     .from('news')
     .select('title, category, excerpt, editors(name)')
     .eq('slug', decodeURIComponent(slug))
+    .or(PUBLIC_NEWS_FILTER)
     .maybeSingle();
 
   const title = article?.title || 'شبكة نفود الإخبارية';

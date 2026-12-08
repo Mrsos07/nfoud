@@ -3,6 +3,7 @@
 // run one HEAD count per calendar day (no rows transferred), concurrency-limited.
 import { supabaseServer } from '@/lib/supabase';
 import { addDays, listDates, zonedDayStartUtc, type StatsQuery } from './core';
+import { PUBLIC_NEWS_FILTER } from '@/lib/news-visibility';
 
 const MEMO_TTL_MS = 5 * 60 * 1000;
 const CONCURRENCY = 8;
@@ -23,7 +24,7 @@ async function countPublishedOn(date: string, timeZone: string, now: Date): Prom
   const { count, error } = await supabaseServer
     .from('news')
     .select('id', { count: 'exact', head: true })
-    .or('status.is.null,status.eq.published')
+    .or(PUBLIC_NEWS_FILTER)
     .gte('created_at', lower.toISOString())
     .lt('created_at', upper.toISOString());
 

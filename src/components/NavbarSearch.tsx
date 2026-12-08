@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Search, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { PUBLIC_NEWS_FILTER } from '@/lib/news-visibility';
 
 interface SearchResult {
   id: string;
@@ -47,6 +48,7 @@ export default function NavbarSearch() {
         .from('news')
         .select('id, title, category, slug')
         .ilike('title', `%${query}%`)
+        .or(PUBLIC_NEWS_FILTER)
         .order('created_at', { ascending: false })
         .limit(6);
       setResults(data || []);

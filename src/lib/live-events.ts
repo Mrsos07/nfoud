@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { PUBLIC_NEWS_FILTER } from '@/lib/news-visibility';
 
 type NewsLike = {
   id: string;
@@ -456,6 +457,7 @@ export async function backfillLiveEventUpdates(
       .select('id, slug, title, excerpt, content, image_url, category, created_at')
       .gte('created_at', windowStart)
       .or(keywordFilters)
+      .or(PUBLIC_NEWS_FILTER)
       .order('created_at', { ascending: true })
       .limit(limit);
 
@@ -469,6 +471,7 @@ export async function backfillLiveEventUpdates(
         .select('id, slug, title, excerpt, content, image_url, category, created_at')
         .eq('category', category)
         .gte('created_at', windowStart)
+        .or(PUBLIC_NEWS_FILTER)
         .order('created_at', { ascending: true })
         .limit(limit);
 
@@ -482,6 +485,7 @@ export async function backfillLiveEventUpdates(
       .select('id, slug, title, excerpt, content, image_url, category, created_at')
       .eq('category', category)
       .gte('created_at', windowStart)
+      .or(PUBLIC_NEWS_FILTER)
       .order('created_at', { ascending: true })
       .limit(limit);
 
@@ -506,6 +510,7 @@ export async function syncLiveEventFromNews(supabase: SupabaseLike, news: NewsLi
     .select('id, slug, title, excerpt, image_url, category, created_at')
     .eq('category', news.category || 'local')
     .gte('created_at', windowStart)
+    .or(PUBLIC_NEWS_FILTER)
     .order('created_at', { ascending: false })
     .limit(200);
 

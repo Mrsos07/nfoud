@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase';
+import { PUBLIC_NEWS_FILTER } from '@/lib/news-visibility';
 import { News } from '@/types/news';
 import NewsCard from '@/components/NewsCard';
 import NewsTickerWrapper from '@/components/NewsTickerWrapper';
@@ -61,6 +62,7 @@ async function getCategoryNews(slug: string): Promise<News[]> {
     .from('news')
     .select('*, editors(name)')
     .eq('category', slug)
+    .or(PUBLIC_NEWS_FILTER)
     .order('created_at', { ascending: false })
     .limit(24);
 
