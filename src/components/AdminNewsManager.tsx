@@ -5,7 +5,7 @@ import { authFetch } from '@/lib/auth';
 import { useMounted } from '@/lib/use-mounted';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
-import { Search, Trash2, Pencil, ExternalLink, Calendar, ChevronsLeft, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Search, Trash2, Pencil, ExternalLink, Calendar, ChevronsLeft, ChevronLeft, ChevronRight, X, Eye } from 'lucide-react';
 
 type AdminNewsItem = {
   id: string;
@@ -458,9 +458,15 @@ export default function AdminNewsManager() {
                     <td className="px-4 py-4">
                       <div className="flex flex-wrap gap-2">
                         {item.status === 'draft' && (
-                          <button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void handlePublish(item); }} disabled={submitting} className="inline-flex items-center gap-2 rounded-lg border border-gold/50 bg-gold/10 px-3 py-2 text-xs font-bold text-gold transition hover:bg-gold/20 disabled:opacity-50">
-                            <span>نشر</span>
-                          </button>
+                          <>
+                            <button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void handlePublish(item); }} disabled={submitting} className="inline-flex items-center gap-2 rounded-lg border border-gold/50 bg-gold/10 px-3 py-2 text-xs font-bold text-gold transition hover:bg-gold/20 disabled:opacity-50">
+                              <span>نشر</span>
+                            </button>
+                            <Link href={`/dashboard-control-panel-2025/news/preview/${item.id}`} target="_blank" className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground transition hover:bg-secondary">
+                              <Eye size={14} />
+                              <span>معاينة</span>
+                            </Link>
+                          </>
                         )}
                         <button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void openEdit(item); }} disabled={loadingEditItem} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground transition hover:bg-secondary disabled:opacity-50">
                           <Pencil size={14} />
@@ -470,7 +476,7 @@ export default function AdminNewsManager() {
                           <Trash2 size={14} />
                           <span>حذف</span>
                         </button>
-                        {item.slug && (
+                        {item.slug && item.status !== 'draft' && (
                           <Link href={`/article/${item.slug}`} target="_blank" className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-gold transition hover:bg-secondary">
                             <ExternalLink size={14} />
                             <span>عرض</span>

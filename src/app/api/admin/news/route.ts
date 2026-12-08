@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase';
 import { requireAuth } from '@/lib/require-auth';
+import { renderArticleHtml } from '@/lib/article-content';
 
 const DEFAULT_LIMIT = 100;
 
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
   if (id) {
     const { data, error } = await supabaseServer
       .from('news')
-      .select('id, title, slug, category, status, created_at, excerpt, keywords, meta_description, content, editor_id, editors(name, position)')
+      .select('id, title, slug, category, status, created_at, excerpt, keywords, meta_description, content, editor_id, image_url, key_points, location, editors(name, position)')
       .eq('id', id)
       .single();
 
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to fetch news item' }, { status: 500 });
     }
 
-    return NextResponse.json({ item: data });
+    return NextResponse.json({ item: { ...data, content_html: renderArticleHtml(data?.content || '') } });
   }
 
   let countQuery = supabaseServer

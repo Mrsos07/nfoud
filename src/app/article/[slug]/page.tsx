@@ -14,19 +14,9 @@ import ShareButtons from '@/components/ShareButtons';
 import { Calendar, Tag, User, FileText, MapPin, Clock, HelpCircle, Settings } from 'lucide-react';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import Link from 'next/link';
-import sanitizeHtml from 'sanitize-html';
+import { renderArticleHtml } from '@/lib/article-content';
 
 export const dynamic = 'force-dynamic';
-
-function toParagraphs(content: string) {
-  if (/<(p|h[2-4]|ul|ol|blockquote|figure)[\s>]/i.test(content)) return content;
-  return content
-    .split(/\r?\n\s*\n/)
-    .map((block) => block.trim())
-    .filter(Boolean)
-    .map((block) => `<p>${block.replace(/\r?\n/g, '<br>')}</p>`)
-    .join('');
-}
 
 function getKeyPointIcon(point: string) {
   const lowerPoint = point.toLowerCase();
@@ -161,28 +151,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const relatedNews = await getRelatedNews(article.category, article.id);
   const articleUrl = `${SITE_URL}/article/${article.slug || article.id}`;
 
-  let sanitizedContent = '';
-  try {
-    sanitizedContent = sanitizeHtml(toParagraphs(article.content || ''), {
-      allowedTags: ['p', 'br', 'strong', 'em', 'b', 'i', 'u', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'a', 'blockquote', 'img', 'figure', 'figcaption'],
-      allowedAttributes: {
-        a: ['href', 'target', 'rel'],
-        img: ['src', 'alt', 'width', 'height', 'class'],
-        '*': ['class'],
-      },
-      transformTags: {
-        a: (tagName, attribs) => ({
-          tagName,
-          attribs: attribs.target === '_blank'
-            ? { ...attribs, rel: 'noopener noreferrer' }
-            : attribs,
-        }),
-      },
-    });
-  } catch (e) {
-    console.error('sanitizeHtml failed:', e);
-    sanitizedContent = toParagraphs(article.content || '');
-  }
+  const sanitizedContent = renderArticleHtml(article.content || '');
 
   const plainText = (article.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const wordCount = plainText.split(/\s+/).filter(Boolean).length;
@@ -316,7 +285,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
             {/* Article Content */}
             <section
-              className="prose prose-2xl max-w-none"
+              className="prose prose-2xl max-w-none prose-img:block prose-img:mx-auto prose-img:w-auto prose-img:max-h-[80vh] prose-figcaption:text-center prose-figcaption:text-sm prose-figcaption:text-muted-foreground"
               dangerouslySetInnerHTML={{ __html: sanitizedContent }}
             />
 
